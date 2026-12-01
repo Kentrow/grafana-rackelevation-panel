@@ -1,6 +1,6 @@
 # Changelog
 
-## [1.2.0](https://github.com/Kentrow/grafana-rackelevation-panel/tree/v1.2.0) (2026-11-22)
+## [1.2.0](https://github.com/Kentrow/grafana-rackelevation-panel/tree/v1.2.0) (2026-12-01)
 
 **Features:**
 
