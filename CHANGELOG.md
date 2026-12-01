@@ -48,6 +48,11 @@
 - Visual regression tests: the demo panels and a device card, in the dark and light themes, compared with their
   baselines in the CI, in the Playwright image of Docker. No change in the panel.
 
+**Dependencies:**
+
+- Development dependencies updated for new advisories reported by the plugin validator: cross-spawn 7.1.2,
+  websocket-driver 0.8.3 and ws 8.23.1. No change in the panel.
+
 **Documentation:**
 
 - Example dashboards to import, linked from the README: from CSV files through Infinity, and from NetBox and
