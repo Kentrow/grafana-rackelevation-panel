@@ -126,11 +126,18 @@ jobs:
       # The full validator, with the source code, as the release workflow and the review of the catalog run it: its
       # errors fail the build, its warnings show as annotations. The latest version, as Grafana advises, so that a new
       # check shows up here before the next release. Not strict: the pull requests of Dependabot cannot sign, and an
-      # unsigned plugin is a warning.
+      # unsigned plugin is a warning. The check that the version is not published yet runs on release/* pull requests
+      # only: see .github/plugin-validator.yml.
       - name: Validate plugin
-        run: npx -y @grafana/plugin-validator@latest -ghaOutput -sourceCodeUri file://./ ${ARCHIVE}
+        run: |
+          if [[ "${HEAD_REF}" == release/* ]]; then
+            npx -y @grafana/plugin-validator@latest -ghaOutput -sourceCodeUri file://./ "${ARCHIVE}"
+          else
+            npx -y @grafana/plugin-validator@latest -ghaOutput -config .github/plugin-validator.yml -sourceCodeUri file://./ "${ARCHIVE}"
+          fi
         env:
           ARCHIVE: ${{ steps.metadata.outputs.archive }}
+          HEAD_REF: ${{ github.head_ref }}
 
       - name: Archive Build
         uses: actions/upload-artifact@v7
