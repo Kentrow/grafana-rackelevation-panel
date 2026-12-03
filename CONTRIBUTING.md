@@ -85,9 +85,9 @@ dozen faint pixels.
 
 Before opening one, run `npm run typecheck`, `npm run lint`, `npm run test:ci` and, for a change of the drawing or the
 interactions, `npm run e2e` and `npm run e2e:visual`. Add a line to `CHANGELOG.md` under the next version. The CI also
-runs the full plugin validator on the archive, as the review of the catalog does; to run it yourself, zip `dist` in a
-folder named after the plugin id and run `npx -y @grafana/plugin-validator@latest -sourceCodeUri file://./
-<archive>.zip`.
+runs the full plugin validator on the archive, as the review of the catalog does, but checks that the version is not
+published yet on `release/*` pull requests only; to run it yourself, zip `dist` in a folder named after the plugin id
+and run `npx -y @grafana/plugin-validator@latest -sourceCodeUri file://./ <archive>.zip`.
 
 ## Releases
 

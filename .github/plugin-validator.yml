@@ -1,0 +1,11 @@
+# Configuration of the plugin validator for the CI of everyday changes. Once a version is published in the catalog,
+# the version analyzer rejects it ("Plugin version x is invalid") until the release pull request raises it, so it is
+# left out here; the CI of release/* pull requests runs it, as the review of the catalog does.
+global:
+  enabled: true
+  jsonOutput: false
+  reportAll: false
+
+analyzers:
+  version:
+    enabled: false
