@@ -12,6 +12,8 @@ interface Panel {
 }
 
 interface Exported {
+  uid: string;
+  description?: string;
   __inputs: Array<{ name: string }>;
   __requires: Array<{ type: string; id: string }>;
   panels: Panel[];
@@ -42,6 +44,11 @@ describe.each(readdirSync(DIRECTORY).filter((f) => f.endsWith('.json')))('exampl
         expect(target.datasource?.uid).toMatch(/^\$\{DS_[A-Z_]+\}$/);
       }
     }
+  });
+
+  it('has a description, and links that follow the uid given at import', () => {
+    expect(dashboard.description).toBeTruthy();
+    expect(json).not.toContain(`/d/${dashboard.uid}`);
   });
 
   it('sets only options that the panel has', () => {
