@@ -325,12 +325,13 @@
             },
             {
               "title": "Highlight in this dashboard",
-              "url": "/d/rack-elevation-netbox-prometheus/rack-elevation-from-netbox-and-prometheus?var-device=${__data.fields.device}&${site:queryparam}"
+              "url": "/d/${__dashboard.uid}?var-device=${__data.fields.device}&${site:queryparam}"
             }
           ]
         },
         "overrides": []
       }
     }
-  ]
+  ],
+  "description": "The racks of a NetBox site drawn unit by unit, front and rear, with the state and the firing alerts of each device from Prometheus."
 }

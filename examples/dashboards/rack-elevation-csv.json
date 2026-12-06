@@ -88,7 +88,7 @@
       "type": "text",
       "title": "",
       "gridPos": {
-        "h": 4,
+        "h": 3,
         "w": 24,
         "x": 0,
         "y": 0
@@ -110,7 +110,7 @@
         "h": 28,
         "w": 24,
         "x": 0,
-        "y": 4
+        "y": 3
       },
       "targets": [
         {
@@ -313,7 +313,7 @@
           "links": [
             {
               "title": "Highlight in this dashboard",
-              "url": "/d/rack-elevation-csv-example/rack-elevation-from-csv?var-device=${__data.fields.device}"
+              "url": "/d/${__dashboard.uid}?var-device=${__data.fields.device}"
             }
           ]
         },
@@ -353,5 +353,6 @@
         ]
       }
     }
-  ]
+  ],
+  "description": "Server racks drawn unit by unit from CSV data: front and rear faces, device state, temperature, power, alerts and free space."
 }

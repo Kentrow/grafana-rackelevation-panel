@@ -67,6 +67,12 @@ The catalog shows the screenshots of `src/img/` listed in `src/plugin.json`, and
   `python3 -m venv /tmp/gif && /tmp/gif/bin/pip install pillow && /tmp/gif/bin/python scripts/make-gif.py`. Keep the
   GIF under a megabyte or two: the catalog page loads it.
 
+## Example dashboards on grafana.com
+
+`examples/dashboards/catalog/` holds the README and the screenshots of the pages of the example dashboards on
+[grafana.com/dashboards](https://grafana.com/grafana/dashboards/). When an example changes, upload its JSON there as a
+new revision, and update the page if needed.
+
 ## Visual regression tests
 
 `tests/visual.spec.ts` compares the three panels of the demo dashboard and a device card, in the dark and light themes,

@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+**Documentation:**
+
+- The example dashboards have a description, and their **Highlight in this dashboard** link works whatever the uid
+  given at import.
+
 ## [1.2.0](https://github.com/Kentrow/grafana-rackelevation-panel/tree/v1.2.0) (2026-12-01)
 
 **Features:**

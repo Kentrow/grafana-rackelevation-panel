@@ -405,6 +405,8 @@ const INFINITY = 'yesoreyeram-infinity-datasource';
 const PANEL_VERSION = '1.2.0';
 const DOCS = 'https://github.com/Kentrow/grafana-rackelevation-panel/blob/main/src/README.md';
 const MIXED = { type: 'datasource', uid: '-- Mixed --' };
+/** Path of the dashboard itself, whatever the uid given at import. */
+const THIS_DASHBOARD = '/d/${__dashboard.uid}';
 
 function exported(content, inputs) {
   return {
@@ -484,7 +486,7 @@ write(
       [
         textPanel(
           1,
-          { h: 4, w: 24, x: 0, y: 0 },
+          { h: 3, w: 24, x: 0, y: 0 },
           [
             'The three queries of the panel hold their CSV inline: **devices**, **racks** and **alerts**. To read your',
             'own files, edit a query, set **Source** to **URL** and give the URL of the CSV file. Keep the typed columns:',
@@ -495,20 +497,24 @@ write(
         panel(
           2,
           'Racks',
-          { h: 28, w: 24, x: 0, y: 4 },
+          { h: 28, w: 24, x: 0, y: 3 },
           {
             targets: [csvQuery('devices', 'devices'), csvQuery('racks', 'racks'), csvQuery('alerts', 'alerts')],
             options: { face: 'both', label: ['name', 'value'], valueFields: ['value', 'current'], freeSpace: '$space' },
             fieldConfig: exampleFieldConfig([
               {
                 title: 'Highlight in this dashboard',
-                url: `/d/${CSV_UID}/rack-elevation-from-csv?var-device=\${__data.fields.device}`,
+                url: `${THIS_DASHBOARD}?var-device=\${__data.fields.device}`,
               },
             ]),
           }
         ),
       ].map((p) => (p.type === PANEL_TYPE ? { ...p, datasource: INFINITY_CSV } : p)),
-      { templating: { list: [textbox('device', 'Highlighted device'), textbox('space', 'Free space (U)')] } }
+      {
+        description:
+          'Server racks drawn unit by unit from CSV data: front and rear faces, device state, temperature, power, alerts and free space.',
+        templating: { list: [textbox('device', 'Highlighted device'), textbox('space', 'Free space (U)')] },
+      }
     ),
     [
       {
@@ -661,7 +667,7 @@ write(
                     },
                     {
                       title: 'Highlight in this dashboard',
-                      url: `/d/${NETBOX_UID}/rack-elevation-from-netbox-and-prometheus?var-device=\${__data.fields.device}&\${site:queryparam}`,
+                      url: `${THIS_DASHBOARD}?var-device=\${__data.fields.device}&\${site:queryparam}`,
                     },
                   ],
                 },
@@ -673,6 +679,8 @@ write(
         },
       ],
       {
+        description:
+          'The racks of a NetBox site drawn unit by unit, front and rear, with the state and the firing alerts of each device from Prometheus.',
         time: { from: 'now-15m', to: 'now' },
         refresh: '1m',
         templating: {
