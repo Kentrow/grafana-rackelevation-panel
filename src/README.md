@@ -242,18 +242,20 @@ apply as described in [Colours](#colours) and [Interactions](#interactions).
 
 ### Example dashboards
 
-Two dashboards to import in **Dashboards** > **New** > **Import**, by pasting the file or uploading it, then picking
-the data sources. They need the panel 1.2 or later.
+Two dashboards to import in **Dashboards** > **New** > **Import**, by their grafana.com number or by pasting the file,
+then picking the data sources. They need the panel 1.2 or later.
 
-- [Rack elevation from CSV][csv-example]: the five racks of the demo, from three CSV files held inline by
+- [Rack elevation from CSV][csv-example], [26196](https://grafana.com/grafana/dashboards/26196/): the five racks of
+  the demo, from three CSV files held inline by
   [Infinity](https://grafana.com/grafana/plugins/yesoreyeram-infinity-datasource/) queries: devices, racks and alerts.
   Set **Source** to **URL** in each query to read your own files. Both faces, free space and highlight variables, data
   links.
-- [Rack elevation from NetBox and Prometheus][netbox-example]: the devices and racks of a NetBox site from its GraphQL
-  API through Infinity, as in the [NetBox recipe](#netbox-with-the-infinity-data-source), with a **Site** variable
-  listing the sites of NetBox; the state from the Prometheus metric `up` read by its `device` label, and the firing
-  alerts that have a `device` label. No transformation. Set the URL and the API token of NetBox in the Infinity data
-  source, and the URL of NetBox for the links in the hidden `netbox_url` variable.
+- [Rack elevation from NetBox and Prometheus][netbox-example], [26197](https://grafana.com/grafana/dashboards/26197/):
+  the devices and racks of a NetBox site from its GraphQL API through Infinity, as in the
+  [NetBox recipe](#netbox-with-the-infinity-data-source), with a **Site** variable listing the sites of NetBox; the
+  state from the Prometheus metric `up` read by its `device` label, and the firing alerts that have a `device` label.
+  No transformation. Set the URL and the API token of NetBox in the Infinity data source, and the URL of NetBox for
+  the links in the hidden `netbox_url` variable.
 
 [csv-example]: https://raw.githubusercontent.com/Kentrow/grafana-rackelevation-panel/main/examples/dashboards/rack-elevation-csv.json
 [netbox-example]: https://raw.githubusercontent.com/Kentrow/grafana-rackelevation-panel/main/examples/dashboards/rack-elevation-netbox-prometheus.json

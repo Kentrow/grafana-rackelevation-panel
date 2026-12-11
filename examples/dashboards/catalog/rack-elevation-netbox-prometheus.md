@@ -21,7 +21,7 @@ transformation.
 ## Setup
 
 1. Create an Infinity data source with the URL of your NetBox, such as `https://netbox.example.com`. Add a secure
-   `Authorization` header: `Bearer nbt_<key>.<token>` for the v2 tokens of NetBox 4.5 and later, `Token <token>` for
+   `Authorization` header: `Bearer nbt_KEY.TOKEN` for the v2 tokens of NetBox 4.5 and later, `Token TOKEN` for
    the older ones. A read-only token is enough.
 2. Import the dashboard, and pick this data source and your Prometheus.
 3. In the dashboard settings, set the `netbox_url` variable to the URL of your NetBox, for the links.

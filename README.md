@@ -41,7 +41,9 @@ Everything comes from TestData and from the Prometheus and exporter containers o
 no external service.
 
 The [examples/dashboards](examples/dashboards) folder holds dashboards to import into your own Grafana: from CSV files,
-and from NetBox and Prometheus. They are written by `npm run dashboards`, as the dashboards above.
+and from NetBox and Prometheus, also published on grafana.com as
+[26196](https://grafana.com/grafana/dashboards/26196/) and [26197](https://grafana.com/grafana/dashboards/26197/). They
+are written by `npm run dashboards`, as the dashboards above.
 
 ## Feedback and contributing
 
