@@ -6,6 +6,8 @@
 
 - The example dashboards have a description, and their **Highlight in this dashboard** link works whatever the uid
   given at import.
+- The example dashboards are published on grafana.com, to import by their number: 26196 from CSV, 26197 from NetBox
+  and Prometheus.
 
 ## [1.2.0](https://github.com/Kentrow/grafana-rackelevation-panel/tree/v1.2.0) (2026-12-01)
 

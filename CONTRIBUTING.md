@@ -71,7 +71,8 @@ The catalog shows the screenshots of `src/img/` listed in `src/plugin.json`, and
 
 `examples/dashboards/catalog/` holds the README and the screenshots of the pages of the example dashboards on
 [grafana.com/dashboards](https://grafana.com/grafana/dashboards/). When an example changes, upload its JSON there as a
-new revision, and update the page if needed.
+new revision, and update the page if needed: they are 26196 (CSV) and 26197 (NetBox and Prometheus). The form of
+grafana.com refused the README with angle brackets in it, even in code: write placeholders such as `TOKEN`.
 
 ## Visual regression tests
 
