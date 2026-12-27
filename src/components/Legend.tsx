@@ -9,6 +9,8 @@ export const LEGEND_HEIGHT = 24;
 interface Props {
   /** Devices drawn in the panel and not out of the role filter. */
   devices: Device[];
+  /** Count the stale devices: only with the Stale after option. */
+  showStale: boolean;
 }
 
 /**
@@ -16,7 +18,7 @@ interface Props {
  * service, so it counts as such.
  */
 export function legendCounts(devices: Device[]) {
-  const counts = { up: 0, down: 0, unknown: 0, alerts: 0 };
+  const counts = { up: 0, down: 0, stale: 0, unknown: 0, alerts: 0 };
   for (const d of devices) {
     counts[d.state === 'unknown' && d.value !== undefined ? 'up' : d.state]++;
     counts.alerts += d.alerts.length;
@@ -26,9 +28,9 @@ export function legendCounts(devices: Device[]) {
 
 /** One line at the bottom of the panel, to read the state of the racks before looking at them one by one. */
 /** Memoized: the panel renders again on hover, the counts only change with the data and the filters. */
-export const Legend = React.memo(({ devices }: Props) => {
+export const Legend = React.memo(({ devices, showStale }: Props) => {
   const styles = useStyles2(getStyles);
-  const { up, down, unknown, alerts } = legendCounts(devices);
+  const { up, down, stale, unknown, alerts } = legendCounts(devices);
   return (
     <div className={styles.legend} style={{ height: LEGEND_HEIGHT }} data-testid="rack-legend">
       <span>
@@ -39,6 +41,12 @@ export const Legend = React.memo(({ devices }: Props) => {
         <i className={`${styles.dot} ${styles.down}`} />
         {down} out of service
       </span>
+      {showStale && (
+        <span>
+          <i className={`${styles.dot} ${styles.stale}`} />
+          {stale} stale
+        </span>
+      )}
       <span>
         <i className={`${styles.dot} ${styles.unknown}`} />
         {unknown} not monitored
@@ -74,6 +82,7 @@ const getStyles = (theme: GrafanaTheme2) => ({
   }),
   up: css({ background: theme.colors.success.main }),
   down: css({ background: theme.colors.error.main }),
+  stale: css({ background: theme.colors.background.secondary, border: `1px dashed ${theme.colors.border.strong}` }),
   unknown: css({
     background: `repeating-linear-gradient(45deg, ${theme.colors.border.medium} 0 2px, ${theme.colors.background.secondary} 2px 4px)`,
     border: `1px solid ${theme.colors.border.medium}`,

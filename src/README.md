@@ -20,8 +20,8 @@ produce such a table works without extra code.
 - Power draw of each rack against its capacity, with a gauge.
 - NetBox placement rules: lowest unit, descending numbering, full-depth devices, 0U devices.
 - Colour, unit, value mappings, data links and variables come from the standard Grafana field config.
-- In service, out of service and not monitored states; active alerts badge; the worst state, alerts and free units
-  of each rack; a legend with the counts.
+- In service, out of service, stale and not monitored states; active alerts badge; the worst state, alerts and free
+  units of each rack; a legend with the counts.
 - Labels from a template of any columns; a device card on hover with the columns you pick; data links on click.
 - Highlight of devices from a dashboard variable (wildcards allowed), role filter, keyboard navigation.
 - Overlapping or overflowing devices are drawn and listed, never hidden.
@@ -114,7 +114,7 @@ the one with `alertname`.
 **Series device label** of the options) gives that device a column named after its metric, with its last value. The
 metric is the `item` label (Zabbix), the `__name__` label (Prometheus), else the name of the series. Map these columns
 like the others: **status** to `up`, **Colour fields** to `temperature`... With several series of a metric for one
-device, the first one counts.
+device, the first one counts, or the first one that is not old with [Stale after](#stale-data).
 
 Other tables with device columns (an inventory and metrics in **Table** format, for instance) must be joined with the
 **Join by field** transformation, mode **OUTER (TABULAR)**, on `device`. The panel lists the frames it ignores.
@@ -141,6 +141,7 @@ The rules follow NetBox, so that the view matches the rack page of NetBox or Nau
 | Colour of the value  | a value, and not out of service | colour of the field config, value in the label |
 | In service, no value | status in service, no value     | neutral, green border                          |
 | Out of service       | status not in service           | red, label struck through                      |
+| Stale                | old measures only               | plain grey, dashed border, age after the label |
 | Not monitored        | no status and no value          | grey, hatched                                  |
 
 The colour of a value is the one Grafana gives it: thresholds, colour scheme and value mappings of the **Standard
@@ -151,6 +152,32 @@ devices out of service.
 servers and in amperes for the PDUs. Put each metric in its own column (`temperature`, `current`...) and list them in
 **Colour fields**: each device takes the first one with a value, and each column gets its own thresholds and unit with
 an override **Fields with name**.
+
+### Stale data
+
+The panel draws the last value of each series in the time range. When a device stops sending data, that value can be
+hours old while the device still looks in service. Set **Stale after** to the age from which a measure is no longer
+drawn as current: `90s`, `10m`, `1h`, `1d`, or a variable. It is off by default.
+
+- Each measure has its own age. A device with a recent state and an old temperature is drawn by its state, without
+  value; one with an old state and a recent temperature takes the colour of its temperature, and its
+  card says **No recent state**. With several colour fields, an old one is skipped.
+- A device left without recent state or value is **stale**: plain grey with a dashed border, and the age of its last
+  data after its label, `srv-a1-03 · 5h`. Its card shows its last state and values with their age.
+- An old power draw is not added to the draw of the rack.
+- Ages are counted to the end of the time range, or to the time of the query when the range ends in the future. A
+  range in the past shows what was stale at its end.
+- Points further apart than the threshold do not make a device stale: over 30 days, with a point per hour, a device
+  gets old after one hour and a half, even with a threshold of `10m`.
+- The age comes from the time of the points of a series, or from the time field of a table. In tables joined with
+  **Join by field**, each measure is dated by the closest time field before it, the one of its query: keep the time
+  first in each query. A date of the inventory, such as a last update, must not be a time field: make it a string.
+- Data without time, such as a CSV file or NetBox, never gets old, and neither do the placement, the role, the model
+  and the alerts.
+
+With Prometheus, use a **Range** query in **Time series** format: the points of an **Instant** query are dated at the
+time of the query, so they always look recent. The time range must be longer than the threshold, or a silent device
+has no point left and is drawn as not monitored.
 
 ## Interactions
 
@@ -182,8 +209,8 @@ an override **Fields with name**.
 - **Labels**: the parts picked in **Label** (name, model, value, role) joined by the **Separator**, or a **Label
   template** such as `{device} · {ip}`: `{column}` is replaced with any column of the device row, formatted as
   Grafana displays it, and `{value}` with the colour value and its unit. The contract columns keep their contract name
-  even when they are mapped to another one. An unknown or empty column leaves nothing, and a separator left at an end
-  of the label is removed. Labels are cut to the width of the device and hidden below a unit height of 10 px; the card
+  even when they are mapped to another one. An unknown or empty column, or a measure that is too old, leaves nothing,
+  and a separator left at an end of the label is removed. Labels are cut to the width of the device and hidden below a unit height of 10 px; the card
   always shows everything.
 - **Free space**: set **Free space for** to the height of a new device, such as `2`, or to a variable such as
   `$space`: the blocks of free units where it fits are outlined on each face, with their size, and the rack name tells
@@ -197,11 +224,11 @@ an override **Fields with name**.
 - Under each rack name, the number of free units of the face, a full-depth device of the other face counting as
   taken.
 - Next to each rack name, the state of the rack at a glance: a red dot when one of its devices is out of service, a
-  green one when its monitored devices are in service, a grey one when none is monitored, and ▲ with the count of
-  its active alerts, red when one is critical. As in the legend, only the devices of the role filter count. Hover
+  green one when its monitored devices are in service, a grey one when they are stale or when none is monitored, and ▲
+  with the count of its active alerts, red when one is critical. As in the legend, only the devices of the role filter count. Hover
   the name for the counts; **Show rack state** turns it off.
-- The legend at the bottom counts the devices in service (or with a value), out of service and not monitored, and the
-  active alerts.
+- The legend at the bottom counts the devices in service (or with a value), out of service, stale (with **Stale after**)
+  and not monitored, and the active alerts.
 
 ## Options
 
@@ -213,6 +240,7 @@ an override **Fields with name**.
 | Data         | In service values   | `up`, `1`, `true`, `active` | Status values meaning in service, ignoring case; any other value means out of service               |
 | Data         | Series device label | device, then host           | Label of the time series that names their device, see [Which frame is which](#which-frame-is-which) |
 | Data         | Critical severities | `critical`                  | Severities of the alerts drawn as critical: `4` and `5` for Zabbix                                  |
+| Data         | Stale after         | empty                       | Age from which a measure is not drawn as current, such as `10m`, see [Stale data](#stale-data)      |
 | Data         | Colour fields       | `value`                     | Fields giving the colour, the first one with a value for each device, see [Colours](#colours)       |
 | Columns      | One per column      | the contract name           | The field to read for each column of the [data contract](#data-contract) when it has another name   |
 | Display      | Racks               | all                         | Racks to draw, in this order, by id or name; variables allowed, multi-value included                |
@@ -437,7 +465,8 @@ inventory in **Table** format and the metrics as **Time series**, which the pane
 - B: `up` or any 0/1 health metric with a `device` label, format **Time series**
 - C: a metric for the colour, for instance `device_temperature_celsius`, format **Time series**
 
-then map **status** to `up` and set **Colour fields** to `device_temperature_celsius`: no transformation.
+then map **status** to `up` and set **Colour fields** to `device_temperature_celsius`: no transformation. With B and C as **Range** queries, set **Stale
+after** to see the devices that stopped sending data, see [Stale data](#stale-data).
 
 Three instant queries in **Table** format also work:
 
@@ -538,6 +567,10 @@ The problems of the data are listed under the warning icon in the top right corn
   height given by the racks frame.
 - **x has parent y, which is not in the data** or **x is its own ancestor**: the `parent_device` column names a
   device missing from the frame, or devices are each other's parents.
+- **Stale after "x" is not a duration**: write it as a number and a unit, `90s`, `10m`, `1h` or `1d`; or the variable
+  does not exist in the dashboard. The option is off until then.
+- **A silent device is not stale**, or a device in service is: its query is an **Instant** query, whose points always
+  look recent, or its table has no time field or another date before its measures, see [Stale data](#stale-data).
 - **The highlight does not follow the variable**: write the variable with its `$` in **Highlight variable**.
 
 ## Feedback and contributing

@@ -1,4 +1,5 @@
 import React from 'react';
+import { ageText, staleAge } from '../data/age';
 import { truncate } from '../layout/geometry';
 import { Conflict, Device, Face } from '../types';
 import { DeviceLook } from './deviceLook';
@@ -77,11 +78,18 @@ export const DeviceRect = React.memo(
     // The accessible name starts with what is written on the device, its label then the alert count of the badge, so
     // that a voice command naming what the user sees reaches it (WCAG 2.5.3); the other details follow.
     const details = [device.name, device.model, look.valueText].filter((part) => part && !label.includes(part));
+    const age = staleAge(device);
     const title = [
       label,
       alerts > 0 ? `${alerts} active alert${alerts > 1 ? 's' : ''}` : undefined,
       ...details,
-      device.state === 'unknown' ? 'not monitored' : device.state,
+      age !== undefined
+        ? `stale, last data ${ageText(age)} ago`
+        : device.state === 'unknown'
+          ? device.old?.status
+            ? 'no recent state'
+            : 'not monitored'
+          : device.state,
       conflict,
     ]
       .filter(Boolean)
@@ -123,6 +131,7 @@ export const DeviceRect = React.memo(
             fill={look.fill}
             stroke={emphasis === 'highlight' ? colors.highlight : look.stroke}
             strokeWidth={emphasis === 'highlight' ? 3 : look.strokeWidth}
+            strokeDasharray={look.dashed && emphasis !== 'highlight' ? '4 2' : undefined}
           />
           {look.hatched && (
             <rect x={x} y={y} width={width} height={height} rx={2} fill={`url(#${hatch.unmonitored})`} />

@@ -47,6 +47,13 @@ describe('rackHealth', () => {
     expect(healthOf([]).state).toBeUndefined();
   });
 
+  it('is stale when no device is in service and one went silent', () => {
+    const stale = device('srv', { position: 2, state: 'stale' });
+    expect(healthOf([stale, device('patch', { state: 'unknown' })]).state).toBe('stale');
+    expect(healthOf([stale, device('sw')]).state).toBe('up');
+    expect(healthOf([stale, device('sw', { state: 'down' })])).toMatchObject({ state: 'down', down: 1 });
+  });
+
   it('counts the active alerts and tells when one is critical', () => {
     const alerts = new Map([
       [
