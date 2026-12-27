@@ -20,8 +20,8 @@ produce such a table works without extra code.
 - Power draw of each rack against its capacity, with a gauge.
 - NetBox placement rules: lowest unit, descending numbering, full-depth devices, 0U devices.
 - Colour, unit, value mappings, data links and variables come from the standard Grafana field config.
-- In service, out of service, stale and not monitored states; active alerts badge; the worst state, alerts and free units
-  of each rack; a legend with the counts.
+- In service, out of service, stale and not monitored states; active alerts badge; the worst state, alerts and free
+  units of each rack; a legend with the counts.
 - Labels from a template of any columns; a device card on hover with the columns you pick; data links on click.
 - Highlight of devices from a dashboard variable (wildcards allowed), role filter, keyboard navigation.
 - Overlapping or overflowing devices are drawn and listed, never hidden.
@@ -169,8 +169,11 @@ drawn as current: `90s`, `10m`, `1h`, `1d`, or a variable. It is off by default.
   range in the past shows what was stale at its end.
 - Points further apart than the threshold do not make a device stale: over 30 days, with a point per hour, a device
   gets old after one hour and a half, even with a threshold of `10m`.
-- The age comes from the time of the points of a series, or from the time field of a table. Data without time, such
-  as a CSV file or NetBox, never gets old, and neither do the placement, the role, the model and the alerts.
+- The age comes from the time of the points of a series, or from the time field of a table. In tables joined with
+  **Join by field**, each measure is dated by the closest time field before it, the one of its query: keep the time
+  first in each query. A date of the inventory, such as a last update, must not be a time field: make it a string.
+- Data without time, such as a CSV file or NetBox, never gets old, and neither do the placement, the role, the model
+  and the alerts.
 
 With Prometheus, use a **Range** query in **Time series** format: the points of an **Instant** query are dated at the
 time of the query, so they always look recent. The time range must be longer than the threshold, or a silent device
@@ -206,8 +209,8 @@ has no point left and is drawn as not monitored.
 - **Labels**: the parts picked in **Label** (name, model, value, role) joined by the **Separator**, or a **Label
   template** such as `{device} · {ip}`: `{column}` is replaced with any column of the device row, formatted as
   Grafana displays it, and `{value}` with the colour value and its unit. The contract columns keep their contract name
-  even when they are mapped to another one. An unknown or empty column leaves nothing, and a separator left at an end
-  of the label is removed. Labels are cut to the width of the device and hidden below a unit height of 10 px; the card
+  even when they are mapped to another one. An unknown or empty column, or a measure that is too old, leaves nothing,
+  and a separator left at an end of the label is removed. Labels are cut to the width of the device and hidden below a unit height of 10 px; the card
   always shows everything.
 - **Free space**: set **Free space for** to the height of a new device, such as `2`, or to a variable such as
   `$space`: the blocks of free units where it fits are outlined on each face, with their size, and the rack name tells
@@ -221,8 +224,8 @@ has no point left and is drawn as not monitored.
 - Under each rack name, the number of free units of the face, a full-depth device of the other face counting as
   taken.
 - Next to each rack name, the state of the rack at a glance: a red dot when one of its devices is out of service, a
-  green one when its monitored devices are in service, a grey one when they are stale or when none is monitored, and ▲ with the count of
-  its active alerts, red when one is critical. As in the legend, only the devices of the role filter count. Hover
+  green one when its monitored devices are in service, a grey one when they are stale or when none is monitored, and ▲
+  with the count of its active alerts, red when one is critical. As in the legend, only the devices of the role filter count. Hover
   the name for the counts; **Show rack state** turns it off.
 - The legend at the bottom counts the devices in service (or with a value), out of service, stale (with **Stale after**)
   and not monitored, and the active alerts.
@@ -566,8 +569,8 @@ The problems of the data are listed under the warning icon in the top right corn
   device missing from the frame, or devices are each other's parents.
 - **Stale after "x" is not a duration**: write it as a number and a unit, `90s`, `10m`, `1h` or `1d`; or the variable
   does not exist in the dashboard. The option is off until then.
-- **A silent device is not stale**: its query is an **Instant** query, whose points always look recent, or its data has
-  no time field, see [Stale data](#stale-data).
+- **A silent device is not stale**, or a device in service is: its query is an **Instant** query, whose points always
+  look recent, or its table has no time field or another date before its measures, see [Stale data](#stale-data).
 - **The highlight does not follow the variable**: write the variable with its `$` in **Highlight variable**.
 
 ## Feedback and contributing

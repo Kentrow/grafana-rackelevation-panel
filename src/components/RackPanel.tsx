@@ -11,6 +11,7 @@ import { ErrorIndicator } from './ErrorIndicator';
 import { Legend, LEGEND_HEIGHT } from './Legend';
 import { hasLinks, rackLinks } from './links';
 import { RackDrawing } from './RackDrawing';
+import { useAgeEnd } from './useAgeEnd';
 import { useEmphasis } from './useEmphasis';
 import { TOOLTIP_OFFSET, useRackInteractions } from './useRackInteractions';
 import { useRackModel } from './useRackModel';
@@ -42,8 +43,7 @@ export const RackPanel = ({ data, options: saved, width, height, fieldConfig, id
   const freeSpaceUnits = parseFloat(replaceVariables(options.freeSpace ?? '')) || 0;
 
   const staleAfter = replaceVariables(options.staleAfter).trim();
-  // The end of the range, or the time of the request for a range that ends in the future, such as Today.
-  const until = staleAfter ? Math.min(data.timeRange.to.valueOf(), data.request?.startTime ?? Infinity) : undefined;
+  const until = useAgeEnd(data, staleAfter !== '');
 
   const { model, devices, zeroU, looks, labelOf } = useRackModel(
     data.series,

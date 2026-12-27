@@ -1,6 +1,14 @@
 import React from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
-import { createTheme, DataFrame, dateTime, FieldType, getDisplayProcessor, toDataFrame } from '@grafana/data';
+import {
+  createTheme,
+  DataFrame,
+  dateTime,
+  FieldType,
+  getDisplayProcessor,
+  LoadingState,
+  toDataFrame,
+} from '@grafana/data';
 import { csvToFrame } from '../testing/fixtures';
 import { panelProps } from '../testing/panel';
 import { RackElevationOptions } from '../types';
@@ -34,7 +42,7 @@ const SILENT = [metric('up', 1, 5 * HOUR), metric('temperature', 48.4, 5 * HOUR,
 function panel(
   series: DataFrame[],
   options: Partial<RackElevationOptions> = {},
-  { to = NOW, startTime = NOW, variables = {} as Record<string, string[]> } = {}
+  { to = NOW, startTime = NOW, state = LoadingState.Done, variables = {} as Record<string, string[]> } = {}
 ) {
   const props = panelProps(
     [csvToFrame('device,rack,position,u_height\nsrv-01,R1,10,2\n', 'A'), ...series],
@@ -51,7 +59,7 @@ function panel(
   const range = { from: dateTime(to - 6 * HOUR), to: dateTime(to) };
   const timeRange = { ...range, raw: range };
   const request = { startTime } as NonNullable<typeof props.data.request>;
-  return <RackPanel {...props} data={{ ...props.data, timeRange, request }} timeRange={timeRange} />;
+  return <RackPanel {...props} data={{ ...props.data, state, timeRange, request }} timeRange={timeRange} />;
 }
 
 const device = () => screen.getByTestId('device-srv-01');
@@ -138,6 +146,16 @@ describe('stale devices', () => {
 
   it('reads the threshold from a variable', () => {
     render(panel(SILENT, { staleAfter: '$stale' }, { variables: { stale: ['10m'] } }));
+    expect(device()).toHaveAttribute('data-state', 'stale');
+  });
+
+  it('does not age the previous data while a refresh is loading', () => {
+    // The end of the range is Today at midnight: Grafana gives the previous points with the time of the new request.
+    const to = NOW + 12 * HOUR;
+    const { rerender } = render(panel([metric('up', 1, MINUTE)], {}, { to }));
+    rerender(panel([metric('up', 1, MINUTE)], {}, { to, startTime: NOW + 15 * MINUTE, state: LoadingState.Loading }));
+    expect(device()).toHaveAttribute('data-state', 'up');
+    rerender(panel([metric('up', 1, MINUTE)], {}, { to, startTime: NOW + 15 * MINUTE }));
     expect(device()).toHaveAttribute('data-state', 'stale');
   });
 });

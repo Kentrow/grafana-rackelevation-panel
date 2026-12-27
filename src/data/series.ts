@@ -1,6 +1,6 @@
 import { DataFrame, Field, FieldType } from '@grafana/data';
 import { LAST_POINTS, oldAge, OldMeasures, Staleness } from './age';
-import { toText } from './mapping';
+import { toText, toTime } from './mapping';
 
 /** Last points of a series that are not empty, the most recent first. */
 function lastPoints(field: Field, count: number): number[] {
@@ -25,8 +25,10 @@ function lastReading(field: Field, time: Field | undefined, staleness: Staleness
     return { value: field.values[lastPoints(field, 1)[0]] };
   }
   const points = lastPoints(field, LAST_POINTS);
-  const times = points.map((i) => Number(time.values[i])).reverse();
-  return { value: field.values[points[0]], age: oldAge(times, staleness) };
+  const times = points.map((i) => toTime(time.values[i])).reverse();
+  // A last point without time never gets old, whatever the time of the points before it.
+  const dated = Number.isFinite(times[times.length - 1]);
+  return { value: field.values[points[0]], age: dated ? oldAge(times.filter(Number.isFinite), staleness) : undefined };
 }
 
 /** Name of the metric of a series: the item for Zabbix, the metric name for Prometheus, else its name. */

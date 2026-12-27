@@ -180,4 +180,73 @@ describe('stale data', () => {
     const m = buildModel(loadFixture('basic'), options({ staleAfter: '10m', until: NOW }));
     expect(describeModel(m)).toBe(describeModel(model('basic')));
   });
+
+  describe('of joined tables', () => {
+    // What Join by field gives: the device, then the fields of each query, each with its own time.
+    const joined = (inventoryAge: number, temperatureAge: number, statusAge: number, status: number) =>
+      toDataFrame({
+        refId: 'A',
+        fields: [
+          { name: 'device', type: FieldType.string, values: ['srv-01'] },
+          { name: 'Time', type: FieldType.time, values: [NOW - inventoryAge] },
+          { name: 'rack', type: FieldType.string, values: ['R1'] },
+          { name: 'position', type: FieldType.number, values: [10] },
+          { name: 'Time', type: FieldType.time, values: [NOW - temperatureAge] },
+          { name: 'temp', type: FieldType.number, values: [40] },
+          { name: 'Time', type: FieldType.time, values: [NOW - statusAge] },
+          { name: 'status', type: FieldType.number, values: [status] },
+        ],
+      });
+    const read = (frame: DataFrame) =>
+      device(buildModel([frame], options({ valueFields: ['temp'], staleAfter: '10m', until: NOW })));
+
+    it.each([
+      ['a device out of service now, with an old temperature', 0, OLD, RECENT, 0, 'down', undefined],
+      ['a device in service now, with an old temperature', 0, OLD, RECENT, 1, 'up', undefined],
+      ['an old state with a recent temperature', 0, RECENT, OLD, 1, 'unknown', 40],
+      ['old measures joined to an inventory of now', 0, OLD, OLD, 1, 'stale', undefined],
+      ['recent measures joined to an old inventory', OLD, RECENT, RECENT, 1, 'up', 40],
+    ])('dates each measure by the time of its own query: %s', (_, inventory, temperature, at, status, state, value) => {
+      const d = read(joined(inventory, temperature, at, status));
+      expect([d.state, d.value]).toEqual([state, value]);
+    });
+  });
+
+  it('keeps the usual gap of a table with several rows per device at the same time', () => {
+    const times = Array.from({ length: 24 }, (_, i) => NOW - 40 * MINUTE - (23 - i) * HOUR).flatMap((t) => [
+      t,
+      t,
+      t,
+      t,
+    ]);
+    const frame = toDataFrame({
+      refId: 'A',
+      fields: [
+        { name: 'Time', type: FieldType.time, values: times },
+        { name: 'device', type: FieldType.string, values: times.map(() => 'srv-01') },
+        { name: 'rack', type: FieldType.string, values: times.map(() => 'R1') },
+        { name: 'position', type: FieldType.number, values: times.map(() => 10) },
+        { name: 'status', type: FieldType.number, values: times.map(() => 1) },
+      ],
+    });
+    expect(device(buildModel([frame], options({ staleAfter: '10m', until: NOW }))).state).toBe('up');
+  });
+
+  it.each([
+    ['alone', [null]],
+    ['after a dated point', [NOW - OLD, null]],
+  ])('never calls old a point of a series without time, %s', (_, times) => {
+    const series = toDataFrame({
+      fields: [
+        { name: 'Time', type: FieldType.time, values: times },
+        {
+          name: 'Value',
+          type: FieldType.number,
+          values: times.map(() => 1),
+          labels: { __name__: 'up', device: 'srv-01' },
+        },
+      ],
+    });
+    expect(device(build([series])).state).toBe('up');
+  });
 });

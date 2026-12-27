@@ -184,7 +184,7 @@ function readMeasures(
 }
 
 /** Time of a row in milliseconds; a row without a valid time is the oldest. */
-function toTime(raw: unknown): number {
+export function toTime(raw: unknown): number {
   const time = raw instanceof Date ? raw.getTime() : (toNumber(raw) ?? Date.parse(String(raw)));
   return Number.isFinite(time) ? time : -Infinity;
 }
@@ -210,8 +210,45 @@ function latestRows(frame: DataFrame, device: Field | undefined): Map<string, nu
 }
 
 /**
+ * Time field that dates a column: the closest one before it, since a join puts the fields of each query one after the
+ * other, each with its own time first; without one before, the first one of the frame.
+ */
+function timeFieldOf(frame: DataFrame, field: Field): Field | undefined {
+  const before = frame.fields.slice(0, frame.fields.indexOf(field)).reverse();
+  return [...before, ...frame.fields].find((f) => f.type === FieldType.time);
+}
+
+/** Ages of the latest row of each device that are too old by this time field, by row. */
+function oldRows(time: Field, device: Field, latest: Map<string, number>, staleness: Staleness): Map<number, number> {
+  // Several rows of a device can have the same time, one per series: they count once, or the usual gap would be zero.
+  const times = new Map<string, Set<number>>();
+  for (let row = 0; row < device.values.length; row++) {
+    const name = toText(device.values[row]);
+    const at = toTime(time.values[row]);
+    if (name && Number.isFinite(at)) {
+      times.set(name, (times.get(name) ?? new Set()).add(at));
+    }
+  }
+  const ages = new Map<number, number>();
+  for (const [name, row] of latest) {
+    // A row without a time of its own never gets old.
+    if (Number.isFinite(toTime(time.values[row]))) {
+      const age = oldAge(
+        [...(times.get(name) ?? [])].sort((a, b) => a - b),
+        staleness
+      );
+      if (age !== undefined) {
+        ages.set(row, age);
+      }
+    }
+  }
+  return ages;
+}
+
+/**
  * Measures of a table with a time field that are too old: the state, the colour and the power of the latest row of each
- * device, dated by the time of that row. The other columns are inventory, which does not get old.
+ * device, dated by the time of that row, each by the time of its own query in joined tables. The other columns are
+ * inventory, which does not get old.
  */
 export function tableOldMeasures(
   frame: DataFrame,
@@ -220,37 +257,18 @@ export function tableOldMeasures(
   staleness: Staleness
 ): OldMeasures {
   const old: OldMeasures = new Map();
-  const time = frame.fields.find((f) => f.type === FieldType.time);
   const f = deviceFields(frame, mapping, valueFields);
   const latest = latestRows(frame, f.device);
-  if (!time || !latest) {
+  if (!f.device || !latest) {
     return old;
   }
-  const times = new Map<string, number[]>();
-  for (let row = 0; row < frame.length; row++) {
-    const name = toText(at(f.device, row));
-    if (name) {
-      const list = times.get(name) ?? [];
-      list.push(toTime(time.values[row]));
-      times.set(name, list);
-    }
-  }
-  const ages = new Map<number, number>();
-  for (const [name, row] of latest) {
-    const age = oldAge(
-      times
-        .get(name)!
-        .filter(Number.isFinite)
-        .sort((a, b) => a - b),
-      staleness
-    );
-    if (age !== undefined) {
-      ages.set(row, age);
-    }
-  }
-  if (ages.size > 0) {
-    for (const field of [f.status, f.power, ...colourFields(frame, mapping, valueFields)]) {
-      if (field) {
+  const byTime = new Map<Field, Map<number, number>>();
+  for (const field of [f.status, f.power, ...colourFields(frame, mapping, valueFields)]) {
+    const time = field && timeFieldOf(frame, field);
+    if (field && time) {
+      const ages = byTime.get(time) ?? oldRows(time, f.device, latest, staleness);
+      byTime.set(time, ages);
+      if (ages.size > 0) {
         old.set(field, ages);
       }
     }
