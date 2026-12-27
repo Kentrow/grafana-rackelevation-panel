@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## [1.2.1](https://github.com/Kentrow/grafana-rackelevation-panel/tree/v1.2.1) (2026-12-27)
+
+Documentation and tooling only: no change in the panel.
 
 **Documentation:**
 
