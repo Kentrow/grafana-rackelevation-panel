@@ -49,6 +49,10 @@
         "path": "img/screenshot-free-space.png"
       },
       {
+        "name": "Devices that stopped sending data, in grey with the age of their last measure",
+        "path": "img/screenshot-stale.png"
+      },
+      {
         "name": "Overlapping and overflowing devices, drawn and listed",
         "path": "img/screenshot-conflicts.png"
       }
