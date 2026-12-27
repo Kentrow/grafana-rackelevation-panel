@@ -73,6 +73,8 @@ export interface RackElevationOptions {
   seriesLabel: string;
   /** Alert severities drawn as critical, ignoring case. */
   criticalSeverities: string[];
+  /** Age from which a measure is not drawn as current, such as 10m, or a variable. Empty: never. */
+  staleAfter: string;
 }
 
 export type Face = 'front' | 'rear';
@@ -217,4 +219,5 @@ export const DEFAULT_OPTIONS: RackElevationOptions = {
   cardColumns: [],
   seriesLabel: '',
   criticalSeverities: ['critical'],
+  staleAfter: '',
 };

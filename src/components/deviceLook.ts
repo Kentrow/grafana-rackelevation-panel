@@ -1,4 +1,5 @@
 import { DataFrame, Field, formattedValueToString, GrafanaTheme2 } from '@grafana/data';
+import { ageText, OldMeasures, staleAge } from '../data/age';
 import { columnField, deviceFields, findField } from '../data/mapping';
 import { mappedStatusColor } from '../data/status';
 import { Column, COLUMNS, ColumnMapping, Device, LabelPart } from '../types';
@@ -11,6 +12,8 @@ export interface DeviceLook {
   textColor: string;
   /** Not monitored: grey hatching over the fill. */
   hatched: boolean;
+  /** Stale: dashed border. */
+  dashed?: boolean;
   /** Out of service: label struck through. */
   strike: boolean;
   /** Value of the colour field, formatted with its unit. */
@@ -69,6 +72,17 @@ export function deviceLooks(
         hatched: false,
         strike: false,
       };
+    } else if (device.state === 'stale') {
+      // Neither red nor orange: a silent device is not known to be out of service.
+      look = {
+        fill: theme.colors.background.secondary,
+        stroke: neutralBorder,
+        strokeWidth: 1,
+        textColor: theme.colors.text.secondary,
+        hatched: false,
+        dashed: true,
+        strike: false,
+      };
     } else if (device.state === 'unknown') {
       const fill = theme.colors.background.secondary;
       look = {
@@ -114,6 +128,12 @@ export function deviceLabel(
     .join(separator ? ` ${separator} ` : ' ');
 }
 
+/** Label of a device, followed by the age of its last measure when it is stale: `srv-01 · 5h`. */
+export function withAge(label: string, device: Device): string {
+  const age = staleAge(device);
+  return age === undefined ? label : [label, ageText(age)].filter(Boolean).join(' · ');
+}
+
 /** Text of a field at a row, as Grafana displays it: unit, decimals and value mappings. */
 function fieldText(field: Field, row: number): string {
   const raw = field.values[row];
@@ -132,12 +152,13 @@ const LOOSE_ENDS = /^(\s*[·|,;:/\-–—](\s+|$))+|((^|\s+)[·|,;:/\-–—]\s*
 /**
  * Label of each device from a template such as `{device} · {ip}`: `{value}` is the colour value with its unit, any
  * other name a column of the device row, the columns of the contract by their contract name even when mapped to
- * another one. Unknown or empty columns are empty. The template is read once, then applied to every device.
+ * another one. Unknown or empty columns are empty, and so are the measures that are too old. The template is read once, then applied to every device.
  */
 export function labelTemplate(
   template: string,
   frame: DataFrame | undefined,
-  columns: ColumnMapping
+  columns: ColumnMapping,
+  old: OldMeasures = new Map()
 ): (device: Device, look: DeviceLook | undefined) => string {
   const parts = template.split(/(\{[^{}]+\})/);
   const resolvers = parts.map((part): ((device: Device, look: DeviceLook | undefined) => string) => {
@@ -153,7 +174,8 @@ export function labelTemplate(
     }
     const column = COLUMNS.find((c) => c === name.toLowerCase()) as Column | undefined;
     const field = frame && ((column && columnField(frame, column, columns)) || findField(frame, name));
-    return field ? (device) => fieldText(field, device.row) : () => '';
+    const ages = field && old.get(field);
+    return field ? (device) => (ages?.has(device.row) ? '' : fieldText(field, device.row)) : () => '';
   });
   return (device, look) =>
     resolvers

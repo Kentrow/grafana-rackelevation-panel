@@ -165,6 +165,15 @@ export const plugin = new PanelPlugin<RackElevationOptions>(RackPanel)
         description: 'Severities of the alerts frame drawn as critical, in red, ignoring case: 4 and 5 for Zabbix.',
         category: DATA,
         defaultValue: DEFAULT_OPTIONS.criticalSeverities,
+      })
+      .addTextInput({
+        path: 'staleAfter',
+        name: 'Stale after',
+        description:
+          'Age from which a measure is no longer drawn as current, such as 10m or 1h, or a variable. A device without recent state or value is drawn as stale. Counted to the end of the time range; data without time never gets old. Empty: off.',
+        category: DATA,
+        defaultValue: DEFAULT_OPTIONS.staleAfter,
+        settings: { placeholder: 'off' },
       });
     builder.addMultiSelect({
       path: 'valueFields',

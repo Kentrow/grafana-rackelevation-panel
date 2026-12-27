@@ -3,6 +3,7 @@ import { css, cx } from '@emotion/css';
 import { GrafanaTheme2, PanelProps } from '@grafana/data';
 import { PanelDataErrorView } from '@grafana/runtime';
 import { ContextMenu, linkModelToContextMenuItems, MenuItem, useStyles2, useTheme2 } from '@grafana/ui';
+import { parseDuration } from '../data/age';
 import { DEFAULT_OPTIONS, RackElevationOptions } from '../types';
 import { ClearHighlight } from './ClearHighlight';
 import { DeviceTooltip } from './DeviceTooltip';
@@ -40,7 +41,18 @@ export const RackPanel = ({ data, options: saved, width, height, fieldConfig, id
   // Units of a new device, typed or from a variable such as $space; anything else turns the free blocks off.
   const freeSpaceUnits = parseFloat(replaceVariables(options.freeSpace ?? '')) || 0;
 
-  const { model, devices, zeroU, looks, labelOf } = useRackModel(data.series, options, racksKey, theme);
+  const staleAfter = replaceVariables(options.staleAfter).trim();
+  // The end of the range, or the time of the request for a range that ends in the future, such as Today.
+  const until = staleAfter ? Math.min(data.timeRange.to.valueOf(), data.request?.startTime ?? Infinity) : undefined;
+
+  const { model, devices, zeroU, looks, labelOf } = useRackModel(
+    data.series,
+    options,
+    racksKey,
+    staleAfter,
+    until,
+    theme
+  );
   const { highlighted, emphasis, legendDevices } = useEmphasis(devices, highlightKey, rolesKey, zeroU, showZeroU);
   const linkDefaults = fieldConfig.defaults.links;
   const { wrapperRef, scrollerRef, cardRef, hovered, menu, closeMenu, ...handlers } = useRackInteractions({
@@ -140,6 +152,7 @@ export const RackPanel = ({ data, options: saved, width, height, fieldConfig, id
             frame={model.devicesFrame}
             columns={columns}
             valueFields={valueFields}
+            old={model.old}
             cardColumns={options.cardColumns}
           />
         </div>
@@ -154,7 +167,7 @@ export const RackPanel = ({ data, options: saved, width, height, fieldConfig, id
           }
         />
       )}
-      {showLegend && <Legend devices={legendDevices} />}
+      {showLegend && <Legend devices={legendDevices} showStale={parseDuration(staleAfter) !== undefined} />}
       <ErrorIndicator errors={model.errors} />
     </div>
   );
