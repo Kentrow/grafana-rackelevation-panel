@@ -8,6 +8,8 @@
   current, and a device left without recent state or value is drawn as stale: plain grey, dashed border, with the age
   of its last data in its label. The card shows the old measures with their age, the legend counts the stale devices.
   Off by default: nothing changes in the existing dashboards.
+- Presets: **Front**, **Both faces** and **Room** under **Panel styles** in the panel editor set the display options in
+  one click, and leave the data, the labels and the thresholds as they are.
 
 **Documentation:**
 

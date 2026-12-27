@@ -203,6 +203,10 @@ has no point left and is drawn as not monitored.
 
 ## Display
 
+- **Presets**: three cards under **Panel styles** in the panel editor set the display in one click. **Front** and
+  **Both faces** draw the racks at the height of the panel; **Room** scales every rack down to the panel, without unit
+  numbers. Only the display options change: data, columns, labels, thresholds and the other options stay. The cards
+  show when the data has columns named `device` and `rack`, not when these are mapped from other names.
 - **Auto unit height** (default): the tallest rack fills the panel height, and the racks scroll sideways when they do
   not fit in the width. Turn it off to set the unit height in pixels, or use **Fit to panel** to scale everything
   down to the panel.

@@ -13,6 +13,7 @@ import { extraFields, findField, toText } from './data/mapping';
 import { DEFAULT_UP_VALUES } from './data/status';
 import { FrameSelect } from './editor/FrameSelect';
 import { migrateOptions } from './migrations';
+import { presetsSupplier } from './presets';
 import { COLUMNS, DEFAULT_OPTIONS, LabelPart, RackElevationOptions } from './types';
 
 const DATA = ['Data'];
@@ -376,4 +377,5 @@ export const plugin = new PanelPlugin<RackElevationOptions>(RackPanel)
   .setSuggestionsSupplier((summary) => {
     const fits = summary.rawFrames?.some((f) => findField(f, 'rack') && findField(f, 'position'));
     return fits ? [{ name: 'Rack elevation', score: VisualizationSuggestionScore.Good }] : undefined;
-  });
+  })
+  .setPresetsSupplier(presetsSupplier);

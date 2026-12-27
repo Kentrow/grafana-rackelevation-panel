@@ -44,3 +44,17 @@ test('should offer only the standard options that the panel uses', async ({
   await expect(standard.element).toContainText('Display name');
   await expect(standard.element).not.toContainText('No value');
 });
+
+test('should change the display only with a preset', async ({ gotoPanelEditPage, readProvisionedDashboard, page }) => {
+  const dashboard = await readProvisionedDashboard({ fileName: 'demo.json' });
+  await gotoPanelEditPage({ dashboard, id: '2' });
+  const panel = page.getByTestId('rack-panel').filter({ has: page.getByTestId('rack-legend') });
+  // The panel comes first in the page, then the previews of the presets.
+  const svg = panel.first().getByTestId('rack-svg');
+  await expect(svg.locator('[data-face="rear"]').first()).toBeAttached();
+  const label = await svg.getByTestId('device-sw-a3-tor-01').first().getAttribute('aria-label');
+  await page.getByTestId('data-testid suggestion-Room').click();
+  await expect(svg).toHaveAttribute('viewBox', /.+/);
+  await expect(svg.locator('[data-face="rear"]')).toHaveCount(0);
+  await expect(svg.getByTestId('device-sw-a3-tor-01').first()).toHaveAttribute('aria-label', label!);
+});
