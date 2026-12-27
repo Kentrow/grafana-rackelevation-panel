@@ -37,6 +37,11 @@ export const unknownRackError = (rack: string, from: 'devices' | 'options'): Lay
   rack,
 });
 
+export const durationError = (option: string, text: string): LayoutError => ({
+  kind: 'option',
+  message: `${option} "${text}" is not a duration such as 10m or 1h.`,
+});
+
 export const overflowError = (device: Device, units: [number, number], rack: Rack): LayoutError => ({
   kind: 'overflow',
   message: `${device.name} (${unitRange(...units)}) is outside ${rack.name} (${unitRange(rack.startingUnit, lastUnit(rack))}).`,

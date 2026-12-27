@@ -1,6 +1,8 @@
+import { staleAge } from './data/age';
 import { DEFAULT_UP_VALUES } from './data/status';
+import { rackPower } from './layout/health';
 import { buildModel, ModelOptions } from './model';
-import { FieldType, toDataFrame } from '@grafana/data';
+import { DataFrame, FieldType, toDataFrame } from '@grafana/data';
 import { csvToFrame, describeModel, loadFixture } from './testing/fixtures';
 
 const options = (o: Partial<ModelOptions> = {}): ModelOptions => ({
@@ -90,5 +92,92 @@ describe('labelled series', () => {
       options({ columns: { status: 'Device up' }, seriesLabel: 'hostname' })
     );
     expect(states(m).map((s) => s[1])).toEqual(['up', 'down']);
+  });
+});
+
+describe('stale data', () => {
+  const MINUTE = 60_000;
+  const HOUR = 60 * MINUTE;
+  const NOW = 1_800_000_000_000;
+  const RECENT = MINUTE;
+  const OLD = 5 * HOUR;
+  const metric = (name: string, value: number, age: number) =>
+    toDataFrame({
+      fields: [
+        { name: 'Time', type: FieldType.time, values: [NOW - age] },
+        { name: 'Value', type: FieldType.number, values: [value], labels: { __name__: name, device: 'srv-01' } },
+      ],
+    });
+  const build = (frames: DataFrame[], o: Partial<ModelOptions> = {}) =>
+    buildModel(
+      [csvToFrame('device,rack,position\nsrv-01,R1,10\n', 'A'), ...frames],
+      options({ columns: { status: 'up' }, valueFields: ['temp', 'current'], staleAfter: '10m', until: NOW, ...o })
+    );
+  const device = (m: ReturnType<typeof buildModel>) => m.racks[0].front[0].device;
+
+  // The table of the specification: age of the status, age of the value, then the state and the value drawn.
+  it.each([
+    [RECENT, RECENT, 'up', 40],
+    [RECENT, OLD, 'up', undefined],
+    [RECENT, undefined, 'up', undefined],
+    [OLD, RECENT, 'unknown', 40],
+    [undefined, RECENT, 'unknown', 40],
+    [OLD, OLD, 'stale', undefined],
+    [OLD, undefined, 'stale', undefined],
+    [undefined, OLD, 'stale', undefined],
+    [undefined, undefined, 'unknown', undefined],
+  ])('status aged %p and value aged %p: %p', (status, value, state, drawn) => {
+    const d = device(
+      build([
+        ...(status === undefined ? [] : [metric('up', 1, status)]),
+        ...(value === undefined ? [] : [metric('temp', 40, value)]),
+      ])
+    );
+    expect([d.state, d.value]).toEqual([state, drawn]);
+    expect(d.old?.status).toEqual(status === OLD ? { state: 'up', age: OLD } : undefined);
+    expect(d.old?.value).toEqual(value === OLD ? { value: 40, valueField: expect.any(Number), age: OLD } : undefined);
+  });
+
+  it('gives the age of the state, else of the value, to a stale device only', () => {
+    expect(staleAge(device(build([metric('up', 1, OLD), metric('temp', 40, 2 * OLD)])))).toBe(OLD);
+    expect(staleAge(device(build([metric('temp', 40, 2 * OLD)])))).toBe(2 * OLD);
+    expect(staleAge(device(build([metric('up', 1, RECENT), metric('temp', 40, OLD)])))).toBeUndefined();
+  });
+
+  it('is stale too when the last known state was out of service', () => {
+    const d = device(build([metric('up', 0, OLD)]));
+    expect([d.state, d.old?.status?.state]).toEqual(['stale', 'down']);
+  });
+
+  it('takes the next colour field when the first one is old', () => {
+    const m = build([metric('temp', 40, OLD), metric('current', 6, RECENT)]);
+    expect([device(m).value, m.devicesFrame?.fields[device(m).valueField!].name]).toEqual([6, 'current']);
+  });
+
+  it('leaves an old power draw out of the rack', () => {
+    const o = { columns: { status: 'up', power: 'watts' } };
+    const m = build([metric('up', 1, RECENT), metric('watts', 300, OLD)], o);
+    expect(device(m).power).toBeUndefined();
+    expect(device(m).old?.power).toEqual({ watts: 300, age: OLD });
+    expect(rackPower(m.racks[0]).draw).toBeUndefined();
+  });
+
+  it('is off without threshold', () => {
+    const m = build([metric('up', 1, OLD), metric('temp', 40, OLD)], { staleAfter: '' });
+    expect([device(m).state, device(m).value, device(m).old]).toEqual(['up', 40, undefined]);
+    expect(m.errors).toEqual([]);
+  });
+
+  it.each(['10 min', '$stale'])('lists the unreadable threshold %p and draws the racks as without it', (staleAfter) => {
+    const m = build([metric('up', 1, OLD)], { staleAfter });
+    expect(m.errors).toEqual([
+      { kind: 'option', message: `Stale after "${staleAfter}" is not a duration such as 10m or 1h.` },
+    ]);
+    expect(device(m).state).toBe('up');
+  });
+
+  it('never calls stale the devices of data without time', () => {
+    const m = buildModel(loadFixture('basic'), options({ staleAfter: '10m', until: NOW }));
+    expect(describeModel(m)).toBe(describeModel(model('basic')));
   });
 });

@@ -1,5 +1,5 @@
 import { DataFrame, Field, FieldType } from '@grafana/data';
-import { Alert, Column, ColumnMapping, COLUMNS, Device, Face, LayoutError, Rack } from '../types';
+import { Alert, Column, ColumnMapping, COLUMNS, Device, Face, LayoutError, OldValues, Rack } from '../types';
 import { oldAge, OldMeasures, Staleness } from './age';
 import { deviceState } from './status';
 
@@ -135,15 +135,52 @@ const at = (field: Field | undefined, row: number): unknown => field?.values[row
 
 const positive = (n: number | undefined) => (n !== undefined && n > 0 ? n : undefined);
 
-/** First colour field with a value at this row. */
-function colourOf(colours: Array<{ field: Field; index: number }>, row: number): Pick<Device, 'value' | 'valueField'> {
+type Measures = Pick<Device, 'state' | 'value' | 'valueField' | 'power' | 'old'>;
+
+/**
+ * State, colour and power of a row. A measure that is too old is set apart instead of being used: the next colour field
+ * gives the colour, and a device left without a recent state or colour is stale.
+ */
+function readMeasures(
+  { status, power }: DeviceFields,
+  colours: Array<{ field: Field; index: number }>,
+  row: number,
+  upValues: string[],
+  oldMeasures: OldMeasures
+): Measures {
+  const ageOf = (field: Field | undefined) => field && oldMeasures.get(field)?.get(row);
+  const old: OldValues = {};
+  const measures: Measures = { state: status ? deviceState(at(status, row), upValues) : 'unknown' };
+
+  const statusAge = ageOf(status);
+  if (statusAge !== undefined && measures.state !== 'unknown') {
+    old.status = { state: measures.state, age: statusAge };
+    measures.state = 'unknown';
+  }
   for (const { field, index } of colours) {
-    const value = toNumber(field.values[row]);
-    if (value !== undefined) {
-      return { value, valueField: index };
+    const value = toNumber(at(field, row));
+    const age = ageOf(field);
+    if (value !== undefined && age === undefined) {
+      measures.value = value;
+      measures.valueField = index;
+      break;
+    }
+    if (value !== undefined && age !== undefined) {
+      old.value ??= { value, valueField: index, age };
     }
   }
-  return {};
+  const watts = toNumber(at(power, row));
+  const powerAge = ageOf(power);
+  if (watts !== undefined && powerAge !== undefined) {
+    old.power = { watts, age: powerAge };
+  } else {
+    measures.power = watts;
+  }
+
+  if (measures.state === 'unknown' && measures.value === undefined && (old.status || old.value)) {
+    measures.state = 'stale';
+  }
+  return old.status || old.value || old.power ? { ...measures, old } : measures;
 }
 
 /** Time of a row in milliseconds; a row without a valid time is the oldest. */
@@ -224,13 +261,14 @@ export function tableOldMeasures(
 /**
  * One device per row. Rows without a name or a rack are skipped with an error; duplicates and children are left to
  * the layout. Defaults follow NetBox: 1U, front face, full depth. With a time field, only the latest row of each device
- * is read.
+ * is read. The measures listed in `old` are too old to be used.
  */
 export function readDevices(
   frame: DataFrame,
   mapping: ColumnMapping,
   upValues: string[],
-  valueFields: string[] = []
+  valueFields: string[] = [],
+  old: OldMeasures = new Map()
 ): { devices: Device[]; errors: LayoutError[] } {
   const f = deviceFields(frame, mapping, valueFields);
   const colours = colourFields(frame, mapping, valueFields).map((field) => ({
@@ -274,9 +312,7 @@ export function readDevices(
       fullDepth: toBoolean(at(f.is_full_depth, row)) ?? true,
       role: toText(at(f.role, row)),
       model: toText(at(f.model, row)),
-      power: toNumber(at(f.power, row)),
-      state: f.status ? deviceState(at(f.status, row), upValues) : 'unknown',
-      ...colourOf(colours, row),
+      ...readMeasures(f, colours, row, upValues, old),
       parent,
       row,
       children: [],

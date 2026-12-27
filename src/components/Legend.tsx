@@ -16,7 +16,7 @@ interface Props {
  * service, so it counts as such.
  */
 export function legendCounts(devices: Device[]) {
-  const counts = { up: 0, down: 0, unknown: 0, alerts: 0 };
+  const counts = { up: 0, down: 0, stale: 0, unknown: 0, alerts: 0 };
   for (const d of devices) {
     counts[d.state === 'unknown' && d.value !== undefined ? 'up' : d.state]++;
     counts.alerts += d.alerts.length;

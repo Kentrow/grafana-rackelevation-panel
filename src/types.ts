@@ -77,8 +77,18 @@ export interface RackElevationOptions {
 
 export type Face = 'front' | 'rear';
 
-/** up: in service, down: out of service, unknown: no status (known to the inventory only). */
-export type DeviceState = 'up' | 'down' | 'unknown';
+/**
+ * up: in service, down: out of service, stale: no recent measure but an old one, unknown: no status (known to the
+ * inventory only).
+ */
+export type DeviceState = 'up' | 'down' | 'stale' | 'unknown';
+
+/** Measures of a device that are too old to be drawn as current, with their age in milliseconds. */
+export interface OldValues {
+  status?: { state: DeviceState; age: number };
+  value?: { value: number; valueField: number; age: number };
+  power?: { watts: number; age: number };
+}
 
 export interface Alert {
   name?: string;
@@ -103,6 +113,8 @@ export interface Device {
   valueField?: number;
   /** Power draw, in watts. */
   power?: number;
+  /** Unset when every measure is recent. */
+  old?: OldValues;
   parent?: string;
   /** Row in the devices frame, to read display values, links and extra columns. */
   row: number;
@@ -162,7 +174,8 @@ export type ErrorKind =
   | 'orphan-child'
   | 'overlap'
   | 'overflow'
-  | 'unknown-rack';
+  | 'unknown-rack'
+  | 'option';
 
 export interface LayoutError {
   kind: ErrorKind;

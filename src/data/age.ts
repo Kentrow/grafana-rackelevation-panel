@@ -1,4 +1,5 @@
 import { Field } from '@grafana/data';
+import { Device } from '../types';
 
 /** From when a measure is too old to be drawn as current. */
 export interface Staleness {
@@ -49,3 +50,7 @@ export function oldAge(times: number[], { after, until }: Staleness): number | u
   const age = until - times[times.length - 1];
   return Number.isFinite(age) && age > after && age > 1.5 * usualGap(times) ? age : undefined;
 }
+
+/** Age of a stale device: the one of its state, else of its value. Undefined for a device in another state. */
+export const staleAge = ({ state, old }: Device): number | undefined =>
+  state === 'stale' ? (old?.status?.age ?? old?.value?.age) : undefined;

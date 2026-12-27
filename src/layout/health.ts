@@ -1,7 +1,7 @@
 import { Device, DeviceState, RackLayout } from '../types';
 
 export interface RackHealth {
-  /** Worst state of the devices of the rack: down, then up, then unknown; undefined for an empty rack. */
+  /** Worst state of the devices of the rack: down, then up, then stale, then unknown; undefined for an empty rack. */
   state?: DeviceState;
   /** Devices out of service. */
   down: number;
@@ -53,15 +53,17 @@ export function rackHealth(layout: RackLayout, counted: (device: Device) => bool
   const devices = [...devicesOf(layout)].filter(counted);
   let down = 0;
   let up = 0;
+  let stale = 0;
   let alerts = 0;
   let critical = false;
   for (const device of devices) {
     down += device.state === 'down' ? 1 : 0;
     up += device.state === 'up' ? 1 : 0;
+    stale += device.state === 'stale' ? 1 : 0;
     alerts += device.alerts.length;
     critical ||= device.alerts.some((a) => a.critical);
   }
-  const state = down > 0 ? 'down' : up > 0 ? 'up' : devices.length > 0 ? 'unknown' : undefined;
+  const state = down > 0 ? 'down' : up > 0 ? 'up' : stale > 0 ? 'stale' : devices.length > 0 ? 'unknown' : undefined;
   return { state, down, alerts, critical };
 }
 

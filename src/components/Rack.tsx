@@ -106,6 +106,7 @@ export const Rack = ({
   const stateColor = {
     down: theme.colors.error.main,
     up: theme.colors.success.main,
+    stale: theme.colors.text.secondary,
     unknown: theme.colors.text.disabled,
   };
   const showDot = showState && health.state !== undefined;

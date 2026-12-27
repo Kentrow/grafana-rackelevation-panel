@@ -19,7 +19,7 @@ interface Props {
   cardColumns?: string[];
 }
 
-const STATES = { up: 'In service', down: 'Out of service', unknown: 'Not monitored' };
+const STATES = { up: 'In service', down: 'Out of service', stale: 'Stale', unknown: 'Not monitored' };
 
 /**
  * Fields of the devices frame that no column uses, as name and text for one row. Their values are shown as they are:
@@ -116,6 +116,7 @@ const getStyles = (theme: GrafanaTheme2) => ({
   state: {
     up: css({ color: theme.colors.success.text }),
     down: css({ color: theme.colors.error.text }),
+    stale: css({ color: theme.colors.text.secondary }),
     unknown: css({ color: theme.colors.text.secondary }),
   },
   table: css({
