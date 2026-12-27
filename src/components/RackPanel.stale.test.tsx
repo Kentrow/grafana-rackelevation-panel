@@ -158,4 +158,12 @@ describe('stale devices', () => {
     rerender(panel([metric('up', 1, MINUTE)], {}, { to, startTime: NOW + 15 * MINUTE }));
     expect(device()).toHaveAttribute('data-state', 'stale');
   });
+
+  it('does not call not monitored a device whose state is old and whose value is recent', () => {
+    render(panel([metric('up', 0, 5 * HOUR), metric('temperature', 40, MINUTE, 'celsius')]));
+    expect(card()).toMatchObject({ 'Last state': 'Out of service, 5h ago', Value: '40 °C' });
+    expect(screen.getByTestId('device-tooltip')).toHaveTextContent('No recent state');
+    expect(screen.getByTestId('device-tooltip')).not.toHaveTextContent('Not monitored');
+    expect(device()).toHaveAccessibleName('srv-01 · 40 °C · no recent state');
+  });
 });

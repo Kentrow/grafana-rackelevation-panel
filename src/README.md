@@ -160,8 +160,8 @@ hours old while the device still looks in service. Set **Stale after** to the ag
 drawn as current: `90s`, `10m`, `1h`, `1d`, or a variable. It is off by default.
 
 - Each measure has its own age. A device with a recent state and an old temperature is drawn by its state, without
-  value; one with an old state and a recent temperature takes the colour of its temperature. With several colour
-  fields, an old one is skipped.
+  value; one with an old state and a recent temperature takes the colour of its temperature, and its
+  card says **No recent state**. With several colour fields, an old one is skipped.
 - A device left without recent state or value is **stale**: plain grey with a dashed border, and the age of its last
   data after its label, `srv-a1-03 · 5h`. Its card shows its last state and values with their age.
 - An old power draw is not added to the draw of the rack.

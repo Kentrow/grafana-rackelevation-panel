@@ -86,7 +86,9 @@ export const DeviceRect = React.memo(
       age !== undefined
         ? `stale, last data ${ageText(age)} ago`
         : device.state === 'unknown'
-          ? 'not monitored'
+          ? device.old?.status
+            ? 'no recent state'
+            : 'not monitored'
           : device.state,
       conflict,
     ]

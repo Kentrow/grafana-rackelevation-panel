@@ -24,6 +24,9 @@ interface Props {
 
 const STATES = { up: 'In service', down: 'Out of service', stale: 'Stale', unknown: 'Not monitored' };
 
+/** State of a device in words. One whose state is old but whose value is recent is monitored: only its state is missing. */
+const stateText = ({ state, old }: Device) => (state === 'unknown' && old?.status ? 'No recent state' : STATES[state]);
+
 /** Text of a measure, followed by its age when it is too old: `48.4 °C, 5h ago`. */
 const aged = (text: string, age: number | undefined) => (age === undefined ? text : `${text}, ${ageText(age)} ago`);
 
@@ -87,7 +90,7 @@ export const DeviceTooltip = ({ device, rack, look, frame, columns, valueFields,
     <div data-testid="device-tooltip">
       <div className={styles.header}>
         <strong>{device.name}</strong>
-        <span className={styles.state[device.state]}>{STATES[device.state]}</span>
+        <span className={styles.state[device.state]}>{stateText(device)}</span>
       </div>
       <table className={styles.table}>
         <tbody>
@@ -119,7 +122,7 @@ export const DeviceTooltip = ({ device, rack, look, frame, columns, valueFields,
           {device.children.map((c) => (
             <div key={c.name}>
               {c.name}
-              <span className={styles.muted}>{[c.model, STATES[c.state]].filter(Boolean).map((t) => ` · ${t}`)}</span>
+              <span className={styles.muted}>{[c.model, stateText(c)].filter(Boolean).map((t) => ` · ${t}`)}</span>
             </div>
           ))}
         </div>
