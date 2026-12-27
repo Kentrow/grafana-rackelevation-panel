@@ -9,6 +9,11 @@
 - The example dashboards are published on grafana.com, to import by their number: 26196 from CSV, 26197 from NetBox
   and Prometheus.
 
+**Dependencies:**
+
+- Development dependencies updated for new advisories reported by the plugin validator: parse5 8.1.1, forced on jsdom,
+  which the unit tests use. No change in the panel.
+
 ## [1.2.0](https://github.com/Kentrow/grafana-rackelevation-panel/tree/v1.2.0) (2026-12-01)
 
 **Features:**
