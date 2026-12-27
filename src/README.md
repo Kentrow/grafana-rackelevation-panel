@@ -159,6 +159,8 @@ The panel draws the last value of each series in the time range. When a device s
 hours old while the device still looks in service. Set **Stale after** to the age from which a measure is no longer
 drawn as current: `90s`, `10m`, `1h`, `1d`, or a variable. It is off by default.
 
+![Racks with four stale devices in grey, one of them with its card: last state and values, 5 hours ago](https://raw.githubusercontent.com/Kentrow/grafana-rackelevation-panel/main/src/img/screenshot-stale.png)
+
 - Each measure has its own age. A device with a recent state and an old temperature is drawn by its state, without
   value; one with an old state and a recent temperature takes the colour of its temperature, and its
   card says **No recent state**. With several colour fields, an old one is skipped.
@@ -214,8 +216,8 @@ has no point left and is drawn as not monitored.
   template** such as `{device} · {ip}`: `{column}` is replaced with any column of the device row, formatted as
   Grafana displays it, and `{value}` with the colour value and its unit. The contract columns keep their contract name
   even when they are mapped to another one. An unknown or empty column, or a measure that is too old, leaves nothing,
-  and a separator left at an end of the label is removed. Labels are cut to the width of the device and hidden below a unit height of 10 px; the card
-  always shows everything.
+  and a separator left at an end of the label is removed. Labels are cut to the width of the device and hidden below a
+  unit height of 10 px; the card always shows everything.
 - **Free space**: set **Free space for** to the height of a new device, such as `2`, or to a variable such as
   `$space`: the blocks of free units where it fits are outlined on each face, with their size, and the rack name tells
   in how many blocks it fits. A full-depth device needs the units free on both faces; turn **Full-depth device** off
@@ -229,8 +231,8 @@ has no point left and is drawn as not monitored.
   taken.
 - Next to each rack name, the state of the rack at a glance: a red dot when one of its devices is out of service, a
   green one when its monitored devices are in service, a grey one when they are stale or when none is monitored, and ▲
-  with the count of its active alerts, red when one is critical. As in the legend, only the devices of the role filter count. Hover
-  the name for the counts; **Show rack state** turns it off.
+  with the count of its active alerts, red when one is critical. As in the legend, only the devices of the role filter
+  count. Hover the name for the counts; **Show rack state** turns it off.
 - The legend at the bottom counts the devices in service (or with a value), out of service, stale (with **Stale after**)
   and not monitored, and the active alerts.
 
@@ -469,8 +471,8 @@ inventory in **Table** format and the metrics as **Time series**, which the pane
 - B: `up` or any 0/1 health metric with a `device` label, format **Time series**
 - C: a metric for the colour, for instance `device_temperature_celsius`, format **Time series**
 
-then map **status** to `up` and set **Colour fields** to `device_temperature_celsius`: no transformation. With B and C as **Range** queries, set **Stale
-after** to see the devices that stopped sending data, see [Stale data](#stale-data).
+then map **status** to `up` and set **Colour fields** to `device_temperature_celsius`: no transformation. With B and C
+as **Range** queries, set **Stale after** to see the devices that stopped sending data, see [Stale data](#stale-data).
 
 Three instant queries in **Table** format also work:
 
