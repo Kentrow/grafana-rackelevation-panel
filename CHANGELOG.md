@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+**Features:**
+
+- Stale data: with **Stale after** set to an age such as `10m`, a measure older than that is no longer drawn as
+  current, and a device left without recent state or value is drawn as stale: plain grey, dashed border, with the age
+  of its last data in its label. The card shows the old measures with their age, the legend counts the stale devices.
+  Off by default: nothing changes in the existing dashboards.
+
 **Documentation:**
 
 - The example dashboards have a description, and their **Highlight in this dashboard** link works whatever the uid
