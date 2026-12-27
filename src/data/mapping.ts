@@ -1,5 +1,6 @@
 import { DataFrame, Field, FieldType } from '@grafana/data';
 import { Alert, Column, ColumnMapping, COLUMNS, Device, Face, LayoutError, Rack } from '../types';
+import { oldAge, OldMeasures, Staleness } from './age';
 import { deviceState } from './status';
 
 export const DEFAULT_RACK_HEIGHT = 42;
@@ -169,6 +170,55 @@ function latestRows(frame: DataFrame, device: Field | undefined): Map<string, nu
     }
   }
   return latest;
+}
+
+/**
+ * Measures of a table with a time field that are too old: the state, the colour and the power of the latest row of each
+ * device, dated by the time of that row. The other columns are inventory, which does not get old.
+ */
+export function tableOldMeasures(
+  frame: DataFrame,
+  mapping: ColumnMapping,
+  valueFields: string[],
+  staleness: Staleness
+): OldMeasures {
+  const old: OldMeasures = new Map();
+  const time = frame.fields.find((f) => f.type === FieldType.time);
+  const f = deviceFields(frame, mapping, valueFields);
+  const latest = latestRows(frame, f.device);
+  if (!time || !latest) {
+    return old;
+  }
+  const times = new Map<string, number[]>();
+  for (let row = 0; row < frame.length; row++) {
+    const name = toText(at(f.device, row));
+    if (name) {
+      const list = times.get(name) ?? [];
+      list.push(toTime(time.values[row]));
+      times.set(name, list);
+    }
+  }
+  const ages = new Map<number, number>();
+  for (const [name, row] of latest) {
+    const age = oldAge(
+      times
+        .get(name)!
+        .filter(Number.isFinite)
+        .sort((a, b) => a - b),
+      staleness
+    );
+    if (age !== undefined) {
+      ages.set(row, age);
+    }
+  }
+  if (ages.size > 0) {
+    for (const field of [f.status, f.power, ...colourFields(frame, mapping, valueFields)]) {
+      if (field) {
+        old.set(field, ages);
+      }
+    }
+  }
+  return old;
 }
 
 /**

@@ -31,10 +31,12 @@ export function ageText(ms: number): string {
 
 /** Gaps that tell the usual one: enough for an outage not to count, few enough for a long series. */
 const LAST_GAPS = 20;
+/** Points to read at the end of a series to know its usual gap. */
+export const LAST_POINTS = LAST_GAPS + 1;
 
 /** Median of the last gaps between two points, 0 with a single point. */
 function usualGap(times: number[]): number {
-  const last = times.slice(-LAST_GAPS - 1);
+  const last = times.slice(-LAST_POINTS);
   const gaps = last.slice(1).map((time, i) => time - last[i]);
   return gaps.sort((a, b) => a - b)[Math.floor(gaps.length / 2)] ?? 0;
 }

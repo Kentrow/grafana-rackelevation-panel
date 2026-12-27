@@ -1,7 +1,16 @@
 import { FieldType, toDataFrame } from '@grafana/data';
 import { csvToFrame } from '../testing/fixtures';
 import { DEFAULT_UP_VALUES } from './status';
-import { cardFields, extraFields, readAlerts, readDevices, readRacks, toBoolean, toNumber } from './mapping';
+import {
+  cardFields,
+  extraFields,
+  readAlerts,
+  readDevices,
+  readRacks,
+  tableOldMeasures,
+  toBoolean,
+  toNumber,
+} from './mapping';
 
 describe('readDevices', () => {
   it('applies the NetBox defaults: 1U, front, full depth, no status means unknown', () => {
@@ -253,5 +262,45 @@ describe('conversions', () => {
       undefined,
       undefined,
     ]);
+  });
+});
+
+describe('old measures of a table', () => {
+  const HOUR = 3_600_000;
+  const NOW = 1_800_000_000_000;
+  const staleness = { after: 600_000, until: NOW };
+  const table = (times?: Array<number | null>) =>
+    toDataFrame({
+      fields: [
+        ...(times ? [{ name: 'Time', type: FieldType.time, values: times }] : []),
+        { name: 'device', type: FieldType.string, values: ['sw-01', 'sw-01', 'sw-02'] },
+        { name: 'rack', type: FieldType.string, values: ['R1', 'R1', 'R1'] },
+        { name: 'status', type: FieldType.number, values: [1, 1, 1] },
+        { name: 'temp', type: FieldType.number, values: [40, 41, 42] },
+        { name: 'power', type: FieldType.number, values: [100, 110, 120] },
+        { name: 'serial', type: FieldType.string, values: ['a', 'a', 'b'] },
+      ],
+    });
+  /** Old measures as column, row and age. */
+  const read = (frame: ReturnType<typeof table>) =>
+    [...tableOldMeasures(frame, {}, ['temp'], staleness)].flatMap(([field, rows]) =>
+      [...rows].map(([row, age]) => [field.name, row, age])
+    );
+
+  it('dates the state, the colour and the power by the time of the latest row of the device', () => {
+    const rows = read(table([NOW - 5 * HOUR - 60_000, NOW - 5 * HOUR, NOW - 60_000]));
+    expect(rows).toHaveLength(3);
+    expect(rows).toEqual(
+      expect.arrayContaining([
+        ['status', 1, 5 * HOUR],
+        ['temp', 1, 5 * HOUR],
+        ['power', 1, 5 * HOUR],
+      ])
+    );
+  });
+
+  it('calls nothing old without a time', () => {
+    expect(read(table())).toEqual([]);
+    expect(read(table([null, null, null]))).toEqual([]);
   });
 });

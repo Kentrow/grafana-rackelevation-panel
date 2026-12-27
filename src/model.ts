@@ -39,7 +39,7 @@ export function buildModel(frames: DataFrame[], options: ModelOptions): RackMode
     ? [options.seriesLabel.trim()]
     : [options.columns.device || 'device', 'host'];
   const devicesFrame = deviceField
-    ? withLabelledSeries(identified.devices, others, deviceField, labels)
+    ? withLabelledSeries(identified.devices, others, deviceField, labels).frame
     : identified.devices;
   const { devices, errors } = readDevices(devicesFrame, options.columns, options.upValues, options.valueFields);
   const layout = placeDevices({
